@@ -21,6 +21,8 @@ with a privileged **teacher → blind student** distillation pipeline, rough-ter
 
 *Teacher policy, commanded 0.7 m/s forward: stairs up (level 5), stairs down (level 5), obstacles (level 4); no falls.*
 
+**Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl)
+
 ## What's in this repo
 
 | File | What it is |

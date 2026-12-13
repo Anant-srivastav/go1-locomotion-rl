@@ -6,8 +6,8 @@ All numbers come from the run logs (`runs/*/log.jsonl`, `runs/supervisor.out`) a
 ## Your steps
 1. **Read it and change anything that doesn't sound like you.** You'll be asked about every line in interviews.
 2. **Compile:** upload `main.tex` + `figs/` to Overleaf (free) → it builds the PDF. (No LaTeX is installed on this Mac.)
-3. **Two TODOs** (red in the PDF): final student numbers (after training finishes) and the GitHub link (once the code repo is public).
-4. **Make the code public first**, so the report can link to it.
+3. **One TODO** (red in the PDF): final student numbers, after training finishes.
+4. Code is public: github.com/Anant-srivastav/go1-locomotion-rl.
 5. **arXiv:** first-time submitters usually need an **endorsement** for categories like `cs.RO` / `cs.LG`.
    Ask a professor at KIIT who has published on arXiv to endorse you. Without one, publish the PDF on your
    GitHub, Hugging Face and LinkedIn; it still counts on a resume.
