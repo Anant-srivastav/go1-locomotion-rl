@@ -1,0 +1,197 @@
+% DRAFT technical report. Compile on Overleaf (pdflatex). Items marked TODO need the student run to finish.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,hyperref,xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Teacher--Student Quadruped Locomotion on a Laptop CPU:\\ What Failed, What Fixed It, and Why}
+\author{Anant Srivastav\\ School of Computer Engineering, KIIT University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Learning-based legged locomotion is usually trained with thousands of GPU-parallel simulated robots.
+We report a complete privileged-teacher $\rightarrow$ proprioceptive-student pipeline for the Unitree Go1
+quadruped trained entirely on a laptop CPU (Apple M4 Pro, 14 cores, no GPU) with MuJoCo.
+The teacher, trained with PPO for 100.5M environment steps (6.8 hours for the final run) under domain randomization and an
+adaptive terrain curriculum, tracks forward commands of 0.5 and 1.0\,m/s at 0.49 and 0.96\,m/s with no falls on
+flat ground and climbs stairs and obstacle fields up to curriculum level 6 of 10.
+Our main contribution is a candid account of the failure modes we met on the way---an exploration blow-up,
+a ``stand still'' local optimum, a ``fall immediately'' optimum, a curriculum that silently reset on restarts,
+and termination rules that misclassified harmless contacts as falls---together with the ablations
+that isolated each cause and the specific changes that fixed them.
+\end{abstract}
+
+\section{Introduction}
+Teacher--student training for locomotion~\cite{lee2020,kumar2021rma,rudin2022} first trains a \emph{teacher} that
+observes privileged simulator state (true velocity, friction, terrain heights), then distils it into a
+\emph{student} that sees only onboard proprioception and must infer that information from its recent history.
+Published pipelines rely on massively parallel GPU simulation~\cite{rudin2022}. We ask what it takes to make the
+recipe work with CPU-only simulation, where every environment step is expensive and a failed run costs hours,
+and we document the practical failure modes---which are rarely reported---and their fixes.
+
+\section{Setup}
+\paragraph{Simulation.} The Go1 model from MuJoCo Menagerie~\cite{menagerie} with PD joint control
+($k_p{=}35$; the default of 100 was too stiff for exploration), 500\,Hz physics and a 50\,Hz policy, 20\,s episodes.
+Many robots share one \texttt{MjModel} per worker process; per-robot randomization (friction
+$\in[0.3,1.25]$, added trunk mass $\in[-1,2]$\,kg, motor strength $\times[0.8,1.2]$) is written into the model
+just before that robot is stepped. Random pushes every 8\,s.
+Terrain is a heightfield grid: rows are 10 difficulty levels, columns are types (smooth slope, rough slope,
+stairs up, stairs down, obstacles), Figure~\ref{fig:terrains}.
+On 8 worker processes the simplified environment ran at 43k steps/s; the full terrain environment at
+$\approx$6.5k steps/s end-to-end with learning.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/terrains.png}
+\caption{Final teacher at a commanded 0.7\,m/s: stairs up (level 5), stairs down (level 5), obstacles (level 4).
+In 5\,s it covered 1.5, 3.2 and 3.4\,m respectively with no falls.}
+\label{fig:terrains}
+\end{figure}
+
+\paragraph{Observations and actions.} Proprioception (45-d: IMU, joint positions/velocities, last action,
+command); privileged state (11-d: base velocity, friction, payload, motor strength, foot contacts, body height);
+a $17{\times}11$ height scan around the robot (187-d). Actions are 12 joint-position offsets (scale 0.25).
+
+\paragraph{Teacher.} An MLP encoder maps privileged state + height scan to a 32-d latent $z$; the actor sees
+proprioception + $z$; the critic sees the full 243-d observation. PPO with GAE ($\gamma{=}0.99$, $\lambda{=}0.95$),
+clip 0.2, KL-adaptive learning rate, 384 parallel robots $\times$ 24 steps per update.
+Rewards follow~\cite{rudin2022}: velocity tracking (linear 1.0, yaw 0.5), feet air time (1.0), and penalties
+on vertical velocity, body rotation rates, orientation, torques, joint acceleration, action rate,
+non-foot collisions and joint limits.
+
+\paragraph{Curriculum.} A robot is promoted one level if, in its episode, it walked at least 65\% of the
+path length its commands asked for without falling, and demoted if it walked under 40\%.
+
+\paragraph{Student.} A 1-D convolutional encoder over the last 50 proprioceptive frames predicts $z$;
+the actor is initialised from the teacher's. Trained with DAgger~\cite{ross2011}: actions come from the teacher with
+probability $\beta$, decayed from 1 to 0 over 5M steps; loss = action MSE to the teacher + latent MSE.
+
+\section{Failure modes and fixes}
+Table~\ref{tab:ablations} lists every run; each paragraph below explains one failure and its fix.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{llccl}
+\toprule
+Run & Change & Steps & Speed ratio & Outcome\\
+\midrule
+Run 1 & init std 0.5, entropy 0.01 & 33.6M & -- & collapse: std $0.50\rightarrow1.09$\\
+Run 2 & conservative exploration & 100.8M & 0.00\,m/s (eval) & stands still\\
+A & init std 1.0, entropy 0.01 & 0.4M & 0.01 & no progress\\
+B & A + no positive-reward clip & 0.5M & 0.08 & falls at once (100\%)\\
+\textbf{C} & \textbf{A + positive-only air time, fwd cmds} & 3.3M & \textbf{0.89} & \textbf{walks, 6\% falls}\\
+D & PD $k_p{=}20$ & 0.6M & 0.02 & no help\\
+E & fall penalty 2 & 1.7M & 0.09 & stands still\\
+F & C + all commands & +2.6M & 0.61 & generalises\\
+G & C + rough terrain & +2.2M & 0.40 & harder, 56\% falls\\
+\bottomrule
+\end{tabular}
+\caption{Runs and ablations (A--G on flat ground unless noted). Speed ratio = achieved/commanded speed and fall
+fraction averaged over the last 20 training iterations. F and G continue from C.}
+\label{tab:ablations}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/ablations.pdf}
+\caption{Ablations A--G: speed ratio and fall fraction during training.}
+\label{fig:ablations}
+\end{figure}
+
+\paragraph{Exploration blow-up (Run 1).} Once collision penalties drove the summed reward negative, the
+common ``only positive rewards'' clip returned exactly zero, the policy gradient vanished, and the entropy
+bonus alone pushed the action standard deviation from 0.50 to 1.09 (Figure~\ref{fig:failures}, left).
+Fix: cap the standard deviation at 1.0 and add a collapse watchdog that rolls back to the last healthy
+checkpoint.
+
+\paragraph{The stand-still optimum (Run 2, E).} With cautious exploration, or a fall penalty of 2 (E), the policy
+learned not to walk at all: standing still collects a stable share of the tracking reward
+(Figure~\ref{fig:failures}, right) while avoiding every penalty. Evaluation gave 0.00\,m/s for every command.
+This is invisible in the total reward curve; we added the \emph{speed ratio} as a logged metric with an alert.
+
+\paragraph{The fall-immediately optimum (B).} Without the positive-reward clip, early returns are negative,
+so ending the episode quickly maximises return: 100\% of episodes ended in falls.
+
+\paragraph{What worked (C).} Wide initial exploration (std 1.0, entropy 0.01), making the feet-air-time term
+reward-only (penalising short steps had taught the robot that not stepping is safest), and starting with
+forward-only commands. C reached 89\% speed tracking with 6\% falls in 3.3M steps; F and G then extended it to all
+commands and rough terrain (Figure~\ref{fig:ablations}).
+
+\paragraph{Silent curriculum resets.} Our training process yields to other work on the machine and restarts
+from checkpoints. Curriculum levels were not checkpointed, so every restart sent all robots back to levels 0--2;
+the mean level fell from 3.4 to 2.0 between 42M and 50M steps (the dip in Figure~\ref{fig:curriculum}).
+Fix: store levels in the checkpoint.
+
+\paragraph{Promotion threshold.} The best flat-ground tracking is about 80\% of the commanded path forward and 66\%
+sideways, so a promotion threshold of 80\% almost never fired and the curriculum stalled near level 4. Lowering it
+to 65\% (demote below 40\%) let the mean level climb from 4 to 5.9 by 77M steps.
+
+\paragraph{Misclassified falls on stairs.} On stairs-down, most ``falls'' were small head-mounted sensor geoms
+brushing a step edge, which our termination rule counted as a trunk contact. Treating them as a penalised collision
+instead of a termination raised survival on stairs-down level 6 from 6/32 to 27/32 robots with the same policy.
+\emph{Termination rules must be designed for the terrain, not inherited from flat-ground defaults.}
+
+\paragraph{A watchdog false alarm.} Reward naturally falls as the curriculum makes terrain harder; our first collapse
+watchdog mistook this for a collapse at 77M steps and rolled training back 25M steps. The rule now requires both
+reward and speed ratio to drop.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/failures.pdf}
+\caption{Left: Run 1's action std grows unchecked after the gradient signal vanishes. Right: Run 2's tracking reward
+plateaus far below the walking teacher's although its total reward looks healthy.}
+\label{fig:failures}
+\end{figure}
+
+\section{Results}
+\begin{figure}[t]\centering
+\includegraphics[width=0.55\linewidth]{figs/teacher_curriculum.pdf}
+\caption{Final teacher run (started from F at 5.9M steps): mean terrain level (blue) and speed ratio (orange).}
+\label{fig:curriculum}
+\end{figure}
+
+\paragraph{Teacher.} Training was stopped at 100.5M steps when the mean curriculum level had plateaued at
+$\approx$6 since 75M steps (Figure~\ref{fig:curriculum}). Table~\ref{tab:flat} shows deterministic flat-ground
+tracking (32 robots, 6\,s, no pushes). Sideways tracking is the weakest.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}
+\toprule
+Command & Target & Achieved & Falls\\
+\midrule
+forward & 0.5\,m/s & 0.49\,m/s & 0/32\\
+forward & 1.0\,m/s & 0.96\,m/s & 0/32\\
+sideways & 0.5\,m/s & 0.29\,m/s & 0/32\\
+yaw & 1.0\,rad/s & 0.99\,rad/s & 0/32\\
+\bottomrule
+\end{tabular}
+\caption{Teacher, flat ground.}
+\label{tab:flat}
+\end{table}
+
+\paragraph{Student (preliminary).} After the teacher-mixing probability reached zero (5.1M steps) the student's
+action loss fell from 0.57 to 0.40 by 7.8M steps, with a training speed ratio of $\approx$0.61. Per-terrain
+comparison at that point: the blind student matches the teacher's fall rate at curriculum level 3 but falls on
+$\approx$70\% of level-6 stair episodes versus 12--29\% for the teacher, as expected for a policy that cannot see
+the steps. \todo{final student numbers after training; per-terrain table from \texttt{scripts/compare\_student.py}}
+
+\section{Limitations}
+Simulation only; no hardware deployment. Results are from single seeds. Rough slopes remain weak: at
+level 6 the teacher stalls. The student is blind, so it cannot anticipate stairs.
+
+\section{Conclusion}
+A full teacher--student locomotion pipeline is trainable on a laptop CPU in hours. The main obstacles were not
+compute but silent failure modes---degenerate optima, unlogged state lost on restart, and termination rules that
+did not fit the terrain. Logging the speed ratio, checkpointing all training state, and checking \emph{why}
+episodes end were the most valuable changes.
+
+\paragraph{Code and model.} Weights and model card: \url{https://huggingface.co/ANANT786/go1-locomotion-teacher-student}.
+\todo{add GitHub link once the code repository is public}
+
+\begin{thebibliography}{9}
+\bibitem{lee2020} J.~Lee, J.~Hwangbo, L.~Wellhausen, V.~Koltun, M.~Hutter. Learning quadrupedal locomotion over challenging terrain. \emph{Science Robotics}, 2020.
+\bibitem{kumar2021rma} A.~Kumar, Z.~Fu, D.~Pathak, J.~Malik. RMA: Rapid motor adaptation for legged robots. \emph{RSS}, 2021.
+\bibitem{rudin2022} N.~Rudin, D.~Hoeller, P.~Reist, M.~Hutter. Learning to walk in minutes using massively parallel deep reinforcement learning. \emph{CoRL}, 2021.
+\bibitem{ross2011} S.~Ross, G.~Gordon, D.~Bagnell. A reduction of imitation learning and structured prediction to no-regret online learning. \emph{AISTATS}, 2011.
+\bibitem{menagerie} K.~Zakka, Y.~Tassa, MuJoCo Menagerie Contributors. MuJoCo Menagerie: A collection of high-quality simulation models for MuJoCo. 2022.
+\end{thebibliography}
+\end{document}

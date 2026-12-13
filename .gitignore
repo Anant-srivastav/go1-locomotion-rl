@@ -1,0 +1,38 @@
+# Environments
+.venv/
+__pycache__/
+*.py[cod]
+
+# Training outputs (large; weights are published on Hugging Face instead)
+runs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+hf/*.safetensors
+hf/*.gif
+
+# Logs, pids and control files from the supervisor/guard
+*.log
+*.out
+*.pid
+STOP
+
+# Third-party models (clone MuJoCo Menagerie yourself, see README)
+third_party/
+
+# LaTeX build files (if compiled locally)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.pdf
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# machine-specific (copy guard.example.json to guard.json)
+guard.json
+results/swap_baseline.txt
+scripts/paper_speed_watch.sh

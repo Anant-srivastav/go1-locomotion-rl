@@ -1,0 +1,20 @@
+{
+  "cpu_cores": 14,
+  "raw_physics_steps_per_s_1core": 142056.87094428588,
+  "env_steps_per_s_1w": 7638.707248849703,
+  "cpu_during_1w": "CPU usage: 12.77% user, 7.8% sys, 80.14% idle ",
+  "env_steps_per_s_4w": 27719.171026812717,
+  "cpu_during_4w": "CPU usage: 33.20% user, 8.8% sys, 58.70% idle ",
+  "env_steps_per_s_8w": 43187.68826593834,
+  "cpu_during_8w": "CPU usage: 64.67% user, 13.68% sys, 21.64% idle ",
+  "ppo_update_samples_per_s": 375162.8423808256,
+  "effective_train_steps_per_s": 27410.557771079613,
+  "estimates_hours": {
+    "20M steps": 0.20267940557623831,
+    "50M steps": 0.5066985139405957,
+    "100M steps": 1.0133970278811915,
+    "200M steps": 2.026794055762383,
+    "300M steps": 3.0401910836435744
+  },
+  "test_seconds": 446.3010048866272
+}
