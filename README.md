@@ -65,7 +65,7 @@ hf/              Hugging Face model card
 Python ≥ 3.12. Dependencies are in `pyproject.toml` (`mujoco`, `numpy`, `torch`), locked with `uv`.
 
 ```bash
-git clone https://github.com/Anant-srivastav/<repo-name>.git && cd <repo-name>
+git clone https://github.com/Anant-srivastav/go1-locomotion-rl.git && cd go1-locomotion-rl
 uv sync                                    # or: python -m venv .venv && pip install mujoco numpy torch
 mkdir -p third_party
 git clone https://github.com/google-deepmind/mujoco_menagerie.git third_party/menagerie
