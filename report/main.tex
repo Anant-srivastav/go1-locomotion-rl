@@ -18,9 +18,13 @@ quadruped trained entirely on a laptop CPU (Apple M4 Pro, 14 cores, no GPU) with
 The teacher, trained with PPO for 100.5M environment steps (6.8 hours for the final run) under domain randomization and an
 adaptive terrain curriculum, tracks forward commands of 0.5 and 1.0\,m/s at 0.49 and 0.96\,m/s with no falls on
 flat ground and climbs stairs and obstacle fields up to curriculum level 6 of 10.
+A blind proprioceptive student distilled from it with DAgger matches the teacher's fall rate off stairs, keeps full speed
+with no falls under a +6\,kg payload and on friction $\mu{=}0.15$ (both outside its training range), and falls less than
+the privileged teacher under hard pushes (5\% vs 22\%), but cannot anticipate stairs above level 3.
 Our main contribution is a candid account of the failure modes we met on the way---an exploration blow-up,
 a ``stand still'' local optimum, a ``fall immediately'' optimum, a curriculum that silently reset on restarts,
-and termination rules that misclassified harmless contacts as falls---together with the ablations
+termination rules that misclassified harmless contacts as falls, and a student curriculum that never demoted
+robots that fell late---together with the ablations
 that isolated each cause and the specific changes that fixed them.
 \end{abstract}
 
@@ -191,7 +195,7 @@ Terrain level & Teacher falls & Student falls\\
 6 & 10\% & 26\% (stairs up/down 55\%/50\%; teacher 12\%/29\%)\\
 \bottomrule
 \end{tabular}
-\caption{Falls per episode averaged over all six terrain types ($\approx$45 episodes per level).}
+\caption{Falls per episode averaged over all six terrain columns (five types, as rough slope appears twice; $\approx$45 episodes per level).}
 \label{tab:terrain}
 \end{table}
 
@@ -240,7 +244,7 @@ Code: \url{https://github.com/Anant-srivastav/go1-locomotion-rl}.
 \bibitem{lee2020} J.~Lee, J.~Hwangbo, L.~Wellhausen, V.~Koltun, M.~Hutter. Learning quadrupedal locomotion over challenging terrain. \emph{Science Robotics}, 2020.
 \bibitem{kumar2021rma} A.~Kumar, Z.~Fu, D.~Pathak, J.~Malik. RMA: Rapid motor adaptation for legged robots. \emph{RSS}, 2021.
 \bibitem{rudin2022} N.~Rudin, D.~Hoeller, P.~Reist, M.~Hutter. Learning to walk in minutes using massively parallel deep reinforcement learning. \emph{CoRL}, 2021.
-\bibitem{ross2011} S.~Ross, G.~Gordon, D.~Bagnell. A reduction of imitation learning and structured prediction to no-regret online learning. \emph{AISTATS}, 2011.
+\bibitem{ross2011} S.~Ross, G.~J.~Gordon, J.~A.~Bagnell. A reduction of imitation learning and structured prediction to no-regret online learning. \emph{AISTATS}, 2011.
 \bibitem{menagerie} K.~Zakka, Y.~Tassa, MuJoCo Menagerie Contributors. MuJoCo Menagerie: A collection of high-quality simulation models for MuJoCo. 2022.
 \end{thebibliography}
 \end{document}

@@ -56,7 +56,7 @@ Curriculum plateaued at terrain level ~6 (of the hardest stair/slope settings) a
 
 ## Results: blind student vs teacher
 
-Falls per episode, averaged over all six terrain types (~45 episodes per level, identical start states):
+Falls per episode, averaged over all six terrain columns (five types, as rough slope appears twice; ~45 episodes per level, identical start states):
 
 | Terrain level | Teacher | Student |
 |---|---|---|
