@@ -15,7 +15,7 @@ repo = f"{user}/go1-locomotion-teacher-student"
 root = os.path.join(os.path.dirname(__file__), "..")
 files = {"teacher.safetensors": "runs/teacher/teacher_final.pt"}
 if "--student" in sys.argv:
-    files["student.safetensors"] = "runs/student/latest.pt"
+    files["student.safetensors"] = "runs/student/student_final.pt"
 
 api = HfApi()
 api.create_repo(repo, exist_ok=True)

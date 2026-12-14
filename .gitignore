@@ -36,3 +36,9 @@ report/*.pdf
 guard.json
 results/swap_baseline.txt
 scripts/paper_speed_watch.sh
+
+# rendered JPEG frames (large; regenerate with scripts/render_demo.py)
+renders/
+
+# personal notes
+resume_bullets.md

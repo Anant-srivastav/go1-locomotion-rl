@@ -1,4 +1,4 @@
-% DRAFT technical report. Compile on Overleaf (pdflatex). Items marked TODO need the student run to finish.
+% Technical report. Compile on Overleaf (pdflatex).
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx,booktabs,amsmath,hyperref,xcolor}
@@ -67,6 +67,7 @@ path length its commands asked for without falling, and demoted if it walked und
 \paragraph{Student.} A 1-D convolutional encoder over the last 50 proprioceptive frames predicts $z$;
 the actor is initialised from the teacher's. Trained with DAgger~\cite{ross2011}: actions come from the teacher with
 probability $\beta$, decayed from 1 to 0 over 5M steps; loss = action MSE to the teacher + latent MSE.
+During distillation every fall demotes the robot one terrain level (Section~\ref{sec:student}).
 
 \section{Failure modes and fixes}
 Table~\ref{tab:ablations} lists every run; each paragraph below explains one failure and its fix.
@@ -168,15 +169,63 @@ yaw & 1.0\,rad/s & 0.99\,rad/s & 0/32\\
 \label{tab:flat}
 \end{table}
 
-\paragraph{Student (preliminary).} After the teacher-mixing probability reached zero (5.1M steps) the student's
-action loss fell from 0.57 to 0.40 by 7.8M steps, with a training speed ratio of $\approx$0.61. Per-terrain
-comparison at that point: the blind student matches the teacher's fall rate at curriculum level 3 but falls on
-$\approx$70\% of level-6 stair episodes versus 12--29\% for the teacher, as expected for a policy that cannot see
-the steps. \todo{final student numbers after training; per-terrain table from \texttt{scripts/compare\_student.py}}
+\paragraph{Student.}\label{sec:student} After $\beta$ reached zero (5.1M steps) the student's falls rose to 43\% while
+the mean terrain level \emph{rose} from 6.5 to 6.8: the teacher's curriculum only demotes robots that cover less than
+40\% of their commanded path, and the blind student typically fell on stairs \emph{after} that point, so it was never moved
+to easier terrain and its DAgger data filled with falls. Demoting on every fall (10.1M steps) moved the level to $\approx$5,
+cut falls from 31\% to 21--27\% and the action loss from 0.48 to $\approx$0.40. The student then plateaued (12--20M steps:
+loss $\approx$0.40, speed ratio $\approx$0.61) and was stopped at 20.2M steps.
+
+Table~\ref{tab:terrain} compares both policies from identical start states. Off stairs the student matches the teacher
+up to level 6. On stairs it climbs a full level-3 staircase (+0.75\,m in 10\,s) but stalls on level-4 steps that the
+teacher climbs (+0.80\,m): without a height scan it cannot anticipate the next step.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcc}
+\toprule
+Terrain level & Teacher falls & Student falls\\
+\midrule
+0 & 5\% & 9\%\\
+3 & 7\% & 7\%\\
+4 & 11\% & 27\%\\
+6 & 10\% & 26\% (stairs up/down 55\%/50\%; teacher 12\%/29\%)\\
+\bottomrule
+\end{tabular}
+\caption{Falls per episode averaged over all six terrain types ($\approx$45 episodes per level).}
+\label{tab:terrain}
+\end{table}
+
+\paragraph{Robustness.} Table~\ref{tab:robust} tests both policies outside the training distribution (flat ground,
+64 robots, 10\,s, 0.8\,m/s forward). Training randomised friction 0.3--1.25, payload $-1$ to $+2$\,kg, motor strength
+$\times$0.8--1.2 and pushes of 0.5\,m/s every 8\,s. The student keeps full speed with no falls under a +6\,kg payload
+($\approx$50\% of body mass) and on $\mu=0.15$, and falls \emph{less} than the privileged teacher under hard pushes,
+plausibly because its policy reacts directly to the disturbance in its joint history. Its weakness is very weak motors:
+the teacher observes motor strength directly, whereas $\times$0.6 is outside the range the student learned to infer.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcc}
+\toprule
+Test & Teacher falls / speed & Student falls / speed\\
+\midrule
+nominal & 0\% / 1.00 & 0\% / 1.02\\
+push 1.0\,m/s every 2\,s & 2\% / 0.92 & 0\% / 0.99\\
+push 1.5\,m/s every 2\,s & 22\% / 0.85 & 5\% / 0.83\\
+push 2.0\,m/s every 2\,s & 50\% / 0.70 & 34\% / 0.70\\
+payload +6\,kg & 0\% / 0.94 & 0\% / 1.02\\
+friction 0.15 & 0\% / 0.98 & 0\% / 0.99\\
+motors $\times$0.8 & 0\% / 0.94 & 0\% / 0.97\\
+motors $\times$0.6 & 0\% / 0.85 & 2\% / 0.63\\
+\bottomrule
+\end{tabular}
+\caption{Robustness beyond the training distribution. Speed is achieved/commanded forward velocity.}
+\label{tab:robust}
+\end{table}
 
 \section{Limitations}
 Simulation only; no hardware deployment. Results are from single seeds. Rough slopes remain weak: at
-level 6 the teacher stalls. The student is blind, so it cannot anticipate stairs.
+level 6 the teacher stalls. The student is blind, so it cannot anticipate stairs above level 3, and it slows to
+0.63 of the commanded speed with motors at 60\% strength. Per-terrain fall rates come from $\approx$45 episodes per
+level, so differences of a few percent are within noise.
 
 \section{Conclusion}
 A full teacher--student locomotion pipeline is trainable on a laptop CPU in hours. The main obstacles were not

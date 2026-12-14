@@ -35,6 +35,10 @@ while True:
         why = f"DEGRADING: loss_act {la:.3f} fell {fell:.2f}"
     elif st["beta0_seen"] and s > st["beta0_steps"] + 6e6 and la > st.get("beta0_loss", 1) * 1.05:
         why = f"NOT IMPROVING after hand-off: loss_act {la:.3f} vs {st['beta0_loss']:.3f} at beta=0"
+    elif s >= st.get("check_at", 1e18):
+        st.pop("check_at")
+        lv = recent(L, key="level_mean")
+        why = f"SCHEDULED CHECK: level {lv:.2f} fell {fell:.2f} loss_a {la:.3f}"
     elif s >= st["next_report"]:
         st["next_report"] += 10e6
         why = f"MILESTONE {s/1e6:.0f}M"

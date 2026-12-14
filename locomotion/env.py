@@ -157,7 +157,7 @@ class Go1Batch:
             # promoted on terrain (level stuck ~4 at 60-74M steps)
             if not fell and asked > 3.0 and walked > 0.65 * asked:
                 self.level[i] += 1
-            elif walked < 0.4 * asked:
+            elif walked < 0.4 * asked or (fell and self.cfg.get("demote_on_fall", False)):
                 self.level[i] = max(self.level[i] - 1, 0)
             if self.level[i] >= T.n_levels:
                 self.level[i] = r.integers(0, T.n_levels)

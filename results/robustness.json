@@ -1,0 +1,93 @@
+[
+ {
+  "test": "nominal",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9983399510383606,
+  "student_fell": 0.0,
+  "student_speed": 1.021300196647644
+ },
+ {
+  "test": "push 0.5 m/s every 2 s",
+  "teacher_fell": 0.0,
+  "teacher_speed": 1.0018768310546875,
+  "student_fell": 0.0,
+  "student_speed": 1.028287410736084
+ },
+ {
+  "test": "push 1.0 m/s every 2 s",
+  "teacher_fell": 0.015625,
+  "teacher_speed": 0.9191945195198059,
+  "student_fell": 0.0,
+  "student_speed": 0.9897200465202332
+ },
+ {
+  "test": "push 1.5 m/s every 2 s",
+  "teacher_fell": 0.21875,
+  "teacher_speed": 0.8549699783325195,
+  "student_fell": 0.046875,
+  "student_speed": 0.8266094326972961
+ },
+ {
+  "test": "push 2.0 m/s every 2 s",
+  "teacher_fell": 0.5,
+  "teacher_speed": 0.6970210075378418,
+  "student_fell": 0.34375,
+  "student_speed": 0.7021264433860779
+ },
+ {
+  "test": "load +2 kg",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9767846465110779,
+  "student_fell": 0.0,
+  "student_speed": 1.0195391178131104
+ },
+ {
+  "test": "load +4 kg",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9631327986717224,
+  "student_fell": 0.0,
+  "student_speed": 1.020640254020691
+ },
+ {
+  "test": "load +6 kg",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9393594264984131,
+  "student_fell": 0.0,
+  "student_speed": 1.0210844278335571
+ },
+ {
+  "test": "friction 0.5",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9991248846054077,
+  "student_fell": 0.0,
+  "student_speed": 1.0233702659606934
+ },
+ {
+  "test": "friction 0.3",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9913073182106018,
+  "student_fell": 0.0,
+  "student_speed": 1.0157638788223267
+ },
+ {
+  "test": "friction 0.15",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9790026545524597,
+  "student_fell": 0.0,
+  "student_speed": 0.993023157119751
+ },
+ {
+  "test": "motors x0.8",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.9371021389961243,
+  "student_fell": 0.0,
+  "student_speed": 0.9661209583282471
+ },
+ {
+  "test": "motors x0.6",
+  "teacher_fell": 0.0,
+  "teacher_speed": 0.8519142270088196,
+  "student_fell": 0.015625,
+  "student_speed": 0.6337412595748901
+ }
+]

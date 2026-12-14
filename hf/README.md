@@ -21,14 +21,14 @@ with a privileged **teacher → blind student** distillation pipeline, rough-ter
 
 *Teacher policy, commanded 0.7 m/s forward: stairs up (level 5), stairs down (level 5), obstacles (level 4); no falls.*
 
-**Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl)
+**Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl) · **Write-up:** [what failed, and why](https://huggingface.co/spaces/ANANT786/go1-stairs-on-a-cpu)
 
 ## What's in this repo
 
 | File | What it is |
 |---|---|
 | `teacher.safetensors` | Teacher actor-critic weights (100.5M env steps) |
-| `student.safetensors` | Proprioception-only student (*training in progress, added when done*) |
+| `student.safetensors` | Proprioception-only (blind) student, distilled from the teacher (20.2M env steps) |
 
 ## Method
 
@@ -37,7 +37,8 @@ with a privileged **teacher → blind student** distillation pipeline, rough-ter
 Critic sees the full 243-d observation. Trained with PPO, adaptive-KL learning rate.
 
 **Student** (deployable): sees only the last 50 frames of proprioception; a 1-D conv encoder predicts the teacher's `z`,
-actor initialized from the teacher, trained with DAgger (β decayed to 0 over 5M steps).
+actor initialized from the teacher, trained with DAgger (β decayed to 0 over 5M steps; 20M steps total).
+During distillation every fall demotes the robot one terrain level, so the blind student trains on terrain it can handle.
 
 **Environment**: 500 Hz physics / 50 Hz control, PD joints (kp=35), random pushes, domain randomization
 (friction, payload, motor strength), terrain curriculum over slopes, rough ground and stairs up/down.
@@ -53,6 +54,33 @@ actor initialized from the teacher, trained with DAgger (β decayed to 0 over 5M
 
 Curriculum plateaued at terrain level ~6 (of the hardest stair/slope settings) after ~75M steps.
 
+## Results: blind student vs teacher
+
+Falls per episode, averaged over all six terrain types (~45 episodes per level, identical start states):
+
+| Terrain level | Teacher | Student |
+|---|---|---|
+| 0 | 5% | 9% |
+| 3 | 7% | 7% |
+| 4 | 11% | 27% |
+| 6 | 10% | 26% (stairs up/down 55% / 50%) |
+
+Off stairs the student matches the teacher. It climbs a full level-3 staircase but stalls on level-4 steps the teacher climbs: it can't see them.
+
+**Robustness beyond training** (flat ground, 64 robots × 10 s, 0.8 m/s forward; falls / achieved-to-commanded speed):
+
+| Test | Teacher | Student |
+|---|---|---|
+| nominal | 0% / 1.00 | 0% / 1.02 |
+| push 1.5 m/s every 2 s (training: 0.5 m/s every 8 s) | 22% / 0.85 | 5% / 0.83 |
+| push 2.0 m/s every 2 s | 50% / 0.70 | 34% / 0.70 |
+| payload +6 kg (training max +2 kg) | 0% / 0.94 | 0% / 1.02 |
+| friction 0.15 (training min 0.3) | 0% / 0.98 | 0% / 0.99 |
+| motors ×0.6 (training min ×0.8) | 0% / 0.85 | 2% / 0.63 |
+
+The blind student falls less than the privileged teacher under hard pushes and keeps full speed with a 6 kg payload and near-ice friction.
+Its weak spot is very weak motors, which the teacher observes directly and the student must infer.
+
 ## What didn't work (ablations)
 
 | Exp | Change | Outcome |
@@ -65,7 +93,8 @@ Curriculum plateaued at terrain level ~6 (of the hardest stair/slope settings) a
 | **C** | init std 1.0, ent 0.01, positive-only air-time reward, forward-only commands first | **walks: 89% speed tracking, 7% falls at 3M steps** |
 
 Other fixes that mattered: counting head-sensor geoms brushing stairs as a collision penalty instead of a fall
-(stairs-down survival 6/32 → 27/32), persisting curriculum levels across trainer restarts.
+(stairs-down survival 6/32 → 27/32), persisting curriculum levels across trainer restarts, and, for the student, demoting
+on every fall (falls 31% → 21–27%; without it, robots that fell after covering 40% of their path were never moved to easier terrain).
 
 ## Usage
 
@@ -74,12 +103,20 @@ import torch
 from safetensors.torch import load_file
 from locomotion.ppo import Teacher   # from the project code
 
+from locomotion.ppo import Student, HIST
+
 net = Teacher()
 net.load_state_dict(load_file("teacher.safetensors"))
 action = net.act_mean(obs)   # obs: (N, 243) float32 → (N, 12) joint targets (scaled by 0.25)
+
+# blind student: only the last HIST=50 frames of proprioception (45 values each)
+student = Student(Teacher())
+student.load_state_dict(load_file("student.safetensors"))
+action, z_hat = student(history)   # history: (N, 50, 45) → (N, 12) actions, (N, 32) estimated latent
 ```
 
 ## Limitations
 
 Simulation only; not tested on a real robot. Sideways tracking is weaker than forward/yaw.
-The blind student falls much more than the teacher on the hardest stairs (it can't see them).
+The blind student falls much more than the teacher on stairs above level 3 (it can't see them) and slows to 0.63 of the
+commanded speed with motors at 60% strength. Per-terrain fall rates come from ~45 episodes per level; single training seed.
