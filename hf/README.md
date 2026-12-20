@@ -7,7 +7,6 @@ tags:
   - legged-locomotion
   - mujoco
   - ppo
-  - sim-to-real
   - unitree-go1
 pipeline_tag: reinforcement-learning
 ---
@@ -85,7 +84,7 @@ Its weak spot is very weak motors, which the teacher observes directly and the s
 
 | Exp | Change | Outcome |
 |---|---|---|
-| run 1 | entropy 0.01, low init std | collapsed at 16M (negative reward clipped to 0, std blew up) |
+| run 1 | entropy 0.01, low init std | collapsed: reward fell to ~0 between 14M and 21M (negative reward clipped to 0), then action std blew up 0.50 → 1.09 by 33.6M |
 | run 2 | conservative exploration | learned to **stand still** (0.00 m/s every command) |
 | B | positive-only reward clip off | robot learned to fall immediately |
 | D | PD kp 20 | no improvement |
