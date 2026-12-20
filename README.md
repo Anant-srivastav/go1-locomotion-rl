@@ -41,7 +41,7 @@ The curriculum plateaued at terrain level ~6 of 10 after ~75M steps (100.5M tota
 
 ### Blind student vs teacher across terrain difficulty
 
-Falls per episode, averaged over all six terrain types (~45 episodes per level, same start positions for both policies;
+Falls per episode, averaged over all six terrain columns (five types, as rough slope appears twice; ~45 episodes per level, same start positions for both policies;
 `scripts/compare_student.py <level>`). The student plateaued at curriculum level ~5 after 12M of its 20M steps.
 
 | Terrain level | Teacher falls | Student falls |
@@ -78,18 +78,18 @@ joint history, and ×0.6 is outside anything it saw in training.
 
 | Exp | Change | Outcome |
 |---|---|---|
-| run 1 | entropy 0.01, low init std | collapsed at 16M (negative reward clipped to 0, std blew up) |
+| run 1 | entropy 0.01, low init std | collapsed: reward fell to ~0 between 14M and 21M (negative reward clipped to 0), then action std blew up 0.50 → 1.09 by 33.6M |
 | run 2 | conservative exploration | learned to **stand still** |
 | B | positive-only reward clip off | learned to fall immediately |
 | D | PD kp 20 | no improvement |
 | E | fall penalty 2 | stands still |
-| **C** | init std 1.0, ent 0.01, positive-only air-time reward, forward-only commands first | **walks: 89% speed tracking, 7% falls at 3M steps** |
+| **C** | init std 1.0, ent 0.01, positive-only air-time reward, forward-only commands first | **walks: 89% speed tracking, 6% falls at 3.3M steps** |
 
 Other fixes that mattered:
 
 - **Head-sensor contacts.** The small face-sensor geoms brushing a stair edge counted as a fall. Making them a collision penalty raised stairs-down survival from 6/32 to 27/32.
 - **Curriculum progress metric.** Straight-line distance never promotes robots given turning or sideways commands (the curriculum stalled at level ~1). Progress along the commanded path fixed it. Lowering the promotion threshold from 80% to 65% of the commanded path then moved the average level from ~4 to ~6 within 3M steps.
-- **Curriculum state across restarts.** The trainer restarts often (it pauses for other work), and levels were reset each time (3.4 → 2.0). Levels are now saved in checkpoints.
+- **Curriculum state across restarts.** The trainer restarts often (it pauses for other work), and levels were reset each time (mean level 3.4 → about 1 between 42M and 50M steps). Levels are now saved in checkpoints.
 - **False collapse detection.** A reward-only collapse watchdog rolled back healthy training when harder terrain lowered the reward. It now requires reward *and* speed to collapse.
 - **Student curriculum.** After DAgger handed control to the student, falls rose to 43% while the terrain level *rose*: robots that fell after covering 40% of the path were never demoted. Demoting on every fall cut falls from 31% to 21–27% and the action loss from 0.48 to ~0.40.
 - **Student memory.** The 200k-sample DAgger buffer used 1.8 GB. Storing it in float16 with 100k samples cut it to 0.45 GB, and halving gradient steps per iteration made distillation 1.6× faster.

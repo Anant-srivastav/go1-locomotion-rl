@@ -89,7 +89,7 @@ Its weak spot is very weak motors, which the teacher observes directly and the s
 | B | positive-only reward clip off | robot learned to fall immediately |
 | D | PD kp 20 | no improvement |
 | E | fall penalty 2 | stands still |
-| **C** | init std 1.0, ent 0.01, positive-only air-time reward, forward-only commands first | **walks: 89% speed tracking, 7% falls at 3M steps** |
+| **C** | init std 1.0, ent 0.01, positive-only air-time reward, forward-only commands first | **walks: 89% speed tracking, 6% falls at 3.3M steps** |
 
 Other fixes that mattered: counting head-sensor geoms brushing stairs as a collision penalty instead of a fall
 (stairs-down survival 6/32 → 27/32), persisting curriculum levels across trainer restarts, and, for the student, demoting

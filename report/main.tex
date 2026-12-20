@@ -124,7 +124,7 @@ commands and rough terrain (Figure~\ref{fig:ablations}).
 
 \paragraph{Silent curriculum resets.} Our training process yields to other work on the machine and restarts
 from checkpoints. Curriculum levels were not checkpointed, so every restart sent all robots back to levels 0--2;
-the mean level fell from 3.4 to 2.0 between 42M and 50M steps (the dip in Figure~\ref{fig:curriculum}).
+the mean level fell from 3.4 to about 1 between 42M and 50M steps (the dip in Figure~\ref{fig:curriculum}).
 Fix: store levels in the checkpoint.
 
 \paragraph{Promotion threshold.} The best flat-ground tracking is about 80\% of the commanded path forward and 66\%
