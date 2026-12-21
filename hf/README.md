@@ -67,6 +67,8 @@ with a privileged **teacher → blind student** distillation pipeline, rough-ter
 
 *Teacher policy, commanded 0.7 m/s forward: stairs up (level 5), stairs down (level 5), obstacles (level 4); no falls.*
 
+In a separate single-robot test at 0.6 m/s (8 headings per level), the teacher got across every stairs-up level up to 4 (9 cm steps) and got stuck, without falling, from level 5 (11 cm); the blind student got stuck from level 4. Try it in the [live demo](https://huggingface.co/spaces/ANANT786/go1-live-in-browser).
+
 **Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl) · **Write-up:** [what failed, and why](https://huggingface.co/spaces/ANANT786/go1-stairs-on-a-cpu) · **Try it live:** [push it, or put student and teacher on stairs, in your browser](https://huggingface.co/spaces/ANANT786/go1-live-in-browser)
 
 ## What's in this repo
