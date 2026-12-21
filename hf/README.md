@@ -9,6 +9,53 @@ tags:
   - ppo
   - unitree-go1
 pipeline_tag: reinforcement-learning
+model-index:
+  - name: go1-locomotion-teacher-student
+    results:
+      - task:
+          type: reinforcement-learning
+          name: Go1 velocity tracking under disturbances, Blind student (proprioception only)
+        dataset:
+          type: mujoco-go1-robustness
+          name: MuJoCo Go1 on flat ground, 64 robots x 10 s per test, 0.8 m/s forward command
+        metrics:
+          - type: fall_rate
+            name: Falls per robot in 10 s, push 1.5 m/s every 2 s
+            value: 0.047
+          - type: fall_rate
+            name: Falls per robot in 10 s, push 2.0 m/s every 2 s
+            value: 0.344
+          - type: fall_rate
+            name: Falls per robot in 10 s, payload +6 kg
+            value: 0.0
+          - type: fall_rate
+            name: Falls per robot in 10 s, friction 0.15
+            value: 0.0
+          - type: fall_rate
+            name: Falls per robot in 10 s, motor strength x0.6
+            value: 0.016
+      - task:
+          type: reinforcement-learning
+          name: Go1 velocity tracking under disturbances, Privileged teacher
+        dataset:
+          type: mujoco-go1-robustness
+          name: MuJoCo Go1 on flat ground, 64 robots x 10 s per test, 0.8 m/s forward command
+        metrics:
+          - type: fall_rate
+            name: Falls per robot in 10 s, push 1.5 m/s every 2 s
+            value: 0.219
+          - type: fall_rate
+            name: Falls per robot in 10 s, push 2.0 m/s every 2 s
+            value: 0.5
+          - type: fall_rate
+            name: Falls per robot in 10 s, payload +6 kg
+            value: 0.0
+          - type: fall_rate
+            name: Falls per robot in 10 s, friction 0.15
+            value: 0.0
+          - type: fall_rate
+            name: Falls per robot in 10 s, motor strength x0.6
+            value: 0.0
 ---
 
 # Go1 Quadruped Locomotion — Teacher→Student RL (CPU-only)
