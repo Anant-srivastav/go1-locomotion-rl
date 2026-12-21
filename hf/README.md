@@ -67,7 +67,7 @@ with a privileged **teacher → blind student** distillation pipeline, rough-ter
 
 *Teacher policy, commanded 0.7 m/s forward: stairs up (level 5), stairs down (level 5), obstacles (level 4); no falls.*
 
-**Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl) · **Write-up:** [what failed, and why](https://huggingface.co/spaces/ANANT786/go1-stairs-on-a-cpu)
+**Code:** [github.com/Anant-srivastav/go1-locomotion-rl](https://github.com/Anant-srivastav/go1-locomotion-rl) · **Write-up:** [what failed, and why](https://huggingface.co/spaces/ANANT786/go1-stairs-on-a-cpu) · **Try it live:** [push the student around in your browser](https://huggingface.co/spaces/ANANT786/go1-live-in-browser)
 
 ## What's in this repo
 
